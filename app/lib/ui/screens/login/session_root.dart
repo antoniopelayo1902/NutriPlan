@@ -41,6 +41,9 @@ class _Session {
   final ToastController toast;
   final ProfilePhotoController photo;
 
+  /// Vuelve a leer los datos cuando una notificación anuncia cambios.
+  Future<void> reload() => controllers?.refreshAll() ?? nutri!.refresh();
+
   void dispose() {
     if (controllers != null) {
       controllers!.dispose();
@@ -67,7 +70,8 @@ class SessionRoot extends StatefulWidget {
 class _SessionRootState extends State<SessionRoot> {
   late Future<_Session> _session;
   _Session? _current;
-  StreamSubscription<String>? _messages;
+  final List<StreamSubscription<Object?>> _subscriptions =
+      <StreamSubscription<Object?>>[];
 
   @override
   void initState() {
@@ -82,8 +86,6 @@ class _SessionRootState extends State<SessionRoot> {
       widget.user,
       newRole: AuthService.pendingRole,
     );
-    // Sin await: el permiso de notificaciones no debe frenar la app.
-    unawaited(UserService.saveDeviceToken(uid).catchError((_) {}));
     final ProfilePhotoController photo = ProfilePhotoController(
       load: () => ProfilePhotoStore.load(uid),
       save: (String path) => ProfilePhotoStore.save(uid, path),
@@ -113,18 +115,31 @@ class _SessionRootState extends State<SessionRoot> {
       unawaited(c.loadAll());
     }
     _current = session;
-    // Notificación con la app abierta: se muestra como toast.
-    _messages = DeviceTokenService.foregroundTitles().listen(
-      session.toast.show,
-    );
+    if (mounted) _listen(uid, session);
     return session;
+  }
+
+  /// Token del dispositivo al día (sin await: el permiso no frena la app).
+  /// Una notificación con la app abierta sale como toast; al llegar o al
+  /// tocarla se recargan los datos.
+  void _listen(String uid, _Session session) {
+    _subscriptions.addAll(<StreamSubscription<Object?>>[
+      DeviceTokenService.keepRegistered(uid),
+      DeviceTokenService.foregroundTitles().listen((String title) {
+        session.toast.show(title);
+        unawaited(session.reload());
+      }),
+      DeviceTokenService.opened().listen((_) => unawaited(session.reload())),
+    ]);
   }
 
   void _retry() => setState(() => _session = _start());
 
   @override
   void dispose() {
-    _messages?.cancel();
+    for (final StreamSubscription<Object?> s in _subscriptions) {
+      s.cancel();
+    }
     _current?.dispose();
     super.dispose();
   }

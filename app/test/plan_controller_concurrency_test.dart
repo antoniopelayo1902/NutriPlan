@@ -24,7 +24,7 @@ class _FakeRepo implements PlanRepository {
   Future<Plan?> loadPlan() => loads[_loadCalls++];
 
   @override
-  Future<void> saveDay(DayPlan day) {
+  Future<void> saveDay(DayPlan day, {bool swap = false}) {
     saved.add(day);
     return saves[_saveCalls++];
   }

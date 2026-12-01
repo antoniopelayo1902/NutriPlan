@@ -1,7 +1,7 @@
 # NutriPlan
 
 App móvil en Flutter para llevar un plan de alimentación por equivalentes. La
-nutrióloga ve a sus pacientes, registra sus medidas y ajusta las porciones de
+nutriólogo ve a sus pacientes, registra sus medidas y ajusta las porciones de
 su plan. El paciente ve qué le toca comer cada día, marca lo que ya comió,
 cambia platillos por otros equivalentes, registra su actividad y sigue su
 progreso. Toda la información vive en Firebase.
@@ -16,7 +16,7 @@ Proyecto para la materia de Desarrollo de Aplicaciones Móviles, ITESO.
 ## Qué hace la app
 
 Al crear tu cuenta (con correo o con Google) eliges si eres paciente o
-nutrióloga.
+nutriólogo.
 
 **Paciente** (barra de navegación inferior con 5 secciones):
 
@@ -27,9 +27,9 @@ nutrióloga.
 - **Progreso:** adherencia de la semana, racha y medidas mes con mes.
 
 Al tocar tu círculo de iniciales entras a **Mi perfil**: foto desde la
-galería, nombre, tu nutrióloga, cerrar sesión, eliminar cuenta y el código QR.
+galería, nombre, tu nutriólogo, cerrar sesión, eliminar cuenta y el código QR.
 
-**Nutrióloga:**
+**Nutriólogo:**
 
 - Lista de pacientes vinculados.
 - Por paciente: medidas (crear, editar y eliminar), historial con gráficas,
@@ -38,14 +38,14 @@ galería, nombre, tu nutrióloga, cerrar sesión, eliminar cuenta y el código Q
 - Arma el plan de comidas: elige un platillo del catálogo para cada comida de
   la semana (o copia un día a toda la semana) y lo publica. El paciente lo ve
   al refrescar y el plan se repite cada semana.
-- Su código QR para que los pacientes se vinculen con ella.
+- Su código QR para que los pacientes se vinculen con él.
 
 En todas las listas se puede jalar hacia abajo para recargar desde Firebase.
 
 ## Factor WOW: códigos QR
 
-- La nutrióloga muestra su QR y el paciente lo escanea con la cámara para
-  vincularse con ella.
+- El nutriólogo muestra su QR y el paciente lo escanea con la cámara para
+  vincularse con él.
 - Un paciente puede compartir su plan con un QR y otro paciente lo importa.
 - En el simulador, que no tiene cámara, el código también se puede copiar y
   pegar.
@@ -76,16 +76,23 @@ En todas las listas se puede jalar hacia abajo para recargar desde Firebase.
 ## Base de datos (Firestore)
 
 ```
-users/{uid}                 perfil, rol (patient o nutritionist), token
+users/{uid}                 perfil y rol (patient o nutritionist)
 users/{uid}/plan/current    menú de la semana, porciones diarias y meta de actividad
 users/{uid}/days/{fecha}    comidas de cada día
 users/{uid}/activityLogs    sesiones de actividad
 users/{uid}/measurements    medidas de cada consulta
-nutritionists/{id}          nombre de cada nutrióloga
+nutritionists/{id}          nombre de cada nutriólogo
 options                     catálogo de platillos por tiempo de comida
+deviceTokens/{token}        dispositivos registrados para notificaciones
+notificationEvents/{id}     cambios que se deben notificar
+notificationThrottles/{id}  límite de avisos repetidos (solo el servidor)
 ```
 
-Una cuenta de paciente nueva empieza sin plan. Su nutrióloga se lo arma con
+La arquitectura de notificaciones push está en el código, pero no se ha
+desplegado ni probado en teléfonos físicos. Ver
+[docs/push-notifications.md](docs/push-notifications.md).
+
+Una cuenta de paciente nueva empieza sin plan. Su nutriólogo se lo arma con
 platillos del catálogo, que vive en Firestore. Para cargar el catálogo la
 primera vez (o agregar platillos) se edita `app/tool/catalogo_platillos.json`
 y se corre:
@@ -127,7 +134,7 @@ Probada en el simulador de iOS (iPhone 17 Pro).
 
 Entrega 2: la información viene de Firebase, el login guarda al usuario y su
 token, hay CRUD de sesiones y de medidas, foto de perfil, recarga de listas
-jalando hacia abajo, cuentas de paciente y nutrióloga, y el Factor WOW con QR.
+jalando hacia abajo, cuentas de paciente y nutriólogo, y el Factor WOW con QR.
 
 Entrega 3: el nutriólogo arma el plan de comidas desde la app o la web con el
 catálogo de Firestore, y los datos de ejemplo quedaron solo en las pruebas.

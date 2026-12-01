@@ -9,6 +9,7 @@ import '../domain/models/user_role.dart';
 import '../domain/models/week_menu.dart';
 import 'firestore/firestore_mappers.dart';
 import 'firestore/firestore_paths.dart';
+import 'notification_events.dart';
 import 'plan_menu_service.dart';
 
 /// Lecturas y escrituras de Firestore que hace la cuenta de nutriólogo.
@@ -90,8 +91,17 @@ abstract final class NutritionistService {
         UserRole.parse(nutri.data()!['role']) != UserRole.nutritionist) {
       throw const NotFoundError('Nutritionist not found');
     }
-    await FirestorePaths.user(patientUid)
-        .update(<String, dynamic>{'nutritionistId': nutriUid});
+    final WriteBatch batch = FirestorePaths.db.batch();
+    batch.update(FirestorePaths.user(patientUid), <String, dynamic>{
+      'nutritionistId': nutriUid,
+    });
+    NotificationEvents.addTo(
+      batch,
+      type: NotificationEventType.patientLinked,
+      actorUid: patientUid,
+      patientUid: patientUid,
+    );
+    await batch.commit();
     return nutri.data()!['name'] as String;
   }
 
@@ -137,10 +147,18 @@ abstract final class NutritionistService {
     required String nutriUid,
     required Portions targets,
   }) async {
-    await FirestorePaths.plan(patientUid).update(<String, dynamic>{
+    final WriteBatch batch = FirestorePaths.db.batch();
+    batch.update(FirestorePaths.plan(patientUid), <String, dynamic>{
       'dailyTargets': FirestoreMappers.portionsToMap(targets),
       'nutritionistId': nutriUid,
       'publishedAt': Timestamp.now(),
     });
+    NotificationEvents.addTo(
+      batch,
+      type: NotificationEventType.targetsUpdated,
+      actorUid: nutriUid,
+      patientUid: patientUid,
+    );
+    await batch.commit();
   }
 }

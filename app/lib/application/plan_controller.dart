@@ -10,6 +10,8 @@ import '../domain/services/fit.dart';
 import '../domain/services/portion_budget.dart';
 import '../domain/services/progress.dart';
 
+typedef _NextDay = DayPlan? Function(DayPlan day);
+
 /// Week plan state with optimistic writes. Actions never throw: failures
 /// revert the change and set [error] (docs section 7, `_act`).
 class PlanController extends ChangeNotifier {
@@ -146,7 +148,7 @@ class PlanController extends ChangeNotifier {
     if (first.fit == Fit.no) return first;
     FitResult? applied;
     try {
-      final bool ok = await _commit(date, (DayPlan day) {
+      final bool ok = await _commit(date, swap: true, (DayPlan day) {
         final FitResult? r = fitFor(date, mealId, option);
         if (r == null || r.fit == Fit.no) return null;
         applied = r;
@@ -167,13 +169,13 @@ class PlanController extends ChangeNotifier {
   /// Optimistic write of one day. Commits run strictly one after another so
   /// a failed earlier save can never revert over a later successful one.
   /// [build] derives the next day from the state current when its turn comes.
-  Future<bool> _commit(DateTime date, DayPlan? Function(DayPlan) build) {
-    final Future<bool> result = _saveQueue.then((_) => _run(date, build));
+  Future<bool> _commit(DateTime d, _NextDay build, {bool swap = false}) {
+    final Future<bool> result = _saveQueue.then((_) => _run(d, build, swap));
     _saveQueue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
 
-  Future<bool> _run(DateTime date, DayPlan? Function(DayPlan) build) async {
+  Future<bool> _run(DateTime date, _NextDay build, bool swap) async {
     final Plan? current = _plan;
     final DayPlan? previous = current?.dayOn(date);
     if (current == null || previous == null) return false;
@@ -183,7 +185,7 @@ class PlanController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await _repository.saveDay(next);
+      await _repository.saveDay(next, swap: swap);
       return true;
     } catch (e) {
       final Plan? now = _plan;

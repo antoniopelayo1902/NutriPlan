@@ -7,11 +7,13 @@ abstract final class FirestorePaths {
   static const String users = 'users';
   static const String nutritionists = 'nutritionists';
   static const String options = 'options';
+  static const String _deviceTokens = 'deviceTokens';
+  static const String _notificationEvents = 'notificationEvents';
 
   static CollectionReference<Map<String, dynamic>> usersCollection() =>
       db.collection(users);
 
-  /// users/{uid}: perfil del paciente y token del dispositivo.
+  /// users/{uid}: perfil del paciente o del nutriólogo.
   static DocumentReference<Map<String, dynamic>> user(String uid) =>
       db.collection(users).doc(uid);
 
@@ -36,4 +38,12 @@ abstract final class FirestorePaths {
 
   static DocumentReference<Map<String, dynamic>> nutritionist(String id) =>
       db.collection(nutritionists).doc(id);
+
+  /// deviceTokens/{token}: de qué cuenta es cada dispositivo.
+  static CollectionReference<Map<String, dynamic>> deviceTokens() =>
+      db.collection(_deviceTokens);
+
+  /// notificationEvents: avisos pendientes que lee la Cloud Function.
+  static CollectionReference<Map<String, dynamic>> notificationEvents() =>
+      db.collection(_notificationEvents);
 }

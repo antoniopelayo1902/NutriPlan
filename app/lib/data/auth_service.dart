@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/i18n/strings_es_mx.dart';
 import '../domain/models/user_role.dart';
+import 'device_token_service.dart';
 
 /// Every Firebase Authentication call of the app. Screens only call these
 /// and show [errorMessage] when one fails.
@@ -14,7 +17,13 @@ abstract final class AuthService {
   static UserRole pendingRole = UserRole.patient;
 
   /// Emits the signed-in user, or null after signing out.
-  static Stream<User?> authStateChanges() => _auth.authStateChanges();
+  static Stream<User?> authStateChanges() =>
+      _auth.authStateChanges().map((User? user) {
+        // Sin sesión, aunque no haya sido con [signOut] (sesión revocada, o una
+        // baja que falló sin internet): se desliga el dispositivo.
+        if (user == null) unawaited(DeviceTokenService.retryCleanup());
+        return user;
+      });
 
   static Future<void> signIn(String email, String password) =>
       _auth.signInWithEmailAndPassword(email: email, password: password);
@@ -57,6 +66,8 @@ abstract final class AuthService {
 
   /// Signs out of Firebase and of Google.
   static Future<void> signOut() async {
+    // Antes de cerrar sesión: las reglas piden sesión para borrar el token.
+    await DeviceTokenService.unregister();
     if (!kIsWeb) await GoogleSignIn.instance.signOut();
     await _auth.signOut();
   }

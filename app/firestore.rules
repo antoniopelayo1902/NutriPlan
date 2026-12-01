@@ -1,9 +1,76 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo usuarios con sesión iniciada pueden leer y escribir.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    // Todo lo que no aparece aquí queda negado.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{uid} {
+      // Alta propia, o paciente manual que queda vinculado con quien lo crea.
+      allow create: if signedIn()
+        && (request.auth.uid == uid
+          || (request.resource.data.get('manual', false) == true
+            && request.resource.data.get('nutritionistId', null)
+              == request.auth.uid));
+
+      // La Cloud Function confía en role, manual y nutritionistId para decidir
+      // a quién avisar. Nadie más cambia role ni manual; nutritionistId solo
+      // el paciente, o su nutriólogo actual para quitarlo (null).
+      allow update: if signedIn()
+        && (request.auth.uid == uid
+          || !changedKeys().hasAny(['nutritionistId', 'manual', 'role'])
+          || (!changedKeys().hasAny(['manual', 'role'])
+            && resource.data.get('nutritionistId', null) == request.auth.uid
+            && request.resource.data.get('nutritionistId', null) == null));
+
+      // Borrar y volver a crear saltaría la regla anterior.
+      allow delete: if signedIn() && request.auth.uid == uid;
+
+      allow read: if signedIn();
+
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+    }
+
+    // Plan, días, actividad y medidas. Lleva la subcolección explícita porque
+    // {sub=**} solo también cubriría users/{uid} y anularía las reglas de arriba.
+    match /users/{uid}/{subcollection}/{path=**} {
+      allow read, write: if signedIn();
+    }
+
+    match /nutritionists/{id} {
+      allow read, write: if signedIn();
+    }
+
+    match /options/{id} {
+      allow read, write: if signedIn();
+    }
+
+    // El id del documento es el token del dispositivo; una cuenta por equipo.
+    match /deviceTokens/{token} {
+      allow create, update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'platform', 'updatedAt']);
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Bandeja de salida: la app solo crea, la Cloud Function lee y actualiza.
+    // notificationThrottles es solo de la función: sin regla, queda negada.
+    match /notificationEvents/{eventId} {
+      allow create: if signedIn()
+        && request.resource.data.keys()
+          .hasOnly(['type', 'actorUid', 'patientUid', 'createdAt'])
+        && request.resource.data.keys()
+          .hasAll(['type', 'actorUid', 'patientUid', 'createdAt'])
+        && request.resource.data.type in [
+          'planPublished', 'targetsUpdated', 'measurementAdded',
+          'mealSwapped', 'planImported', 'patientLinked'
+        ]
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.patientUid is string
+        && request.resource.data.createdAt == request.time;
     }
   }
 }

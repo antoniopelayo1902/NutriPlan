@@ -9,6 +9,7 @@ import '../domain/models/portions.dart';
 import '../domain/models/week_menu.dart';
 import 'firestore/firestore_mappers.dart';
 import 'firestore/firestore_paths.dart';
+import 'notification_events.dart';
 
 /// El plan que arma el nutriólogo con platillos del catálogo de Firestore.
 abstract final class PlanMenuService {
@@ -99,6 +100,12 @@ abstract final class PlanMenuService {
         FirestoreMappers.dayToMap(menu.dayFor(date, current: current[id])),
       );
     }
+    NotificationEvents.addTo(
+      batch,
+      type: NotificationEventType.planPublished,
+      actorUid: nutriUid,
+      patientUid: patientUid,
+    );
     await batch.commit();
   }
 
