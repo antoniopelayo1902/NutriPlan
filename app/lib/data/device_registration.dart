@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'registration_marker.dart';
 
-/// Ordena el alta y la baja del dispositivo. Todo pasa de uno en uno: así una
-/// limpieza atrasada nunca invalida el token que ya registró la cuenta que
-/// entró después. Recibe las llamadas a Firebase para poder probarlo.
+/// Orders device registration and removal. Everything runs one at a time, so
+/// a late cleanup never invalidates the token registered by the account that
+/// signed in afterwards. Takes the Firebase calls so it can be tested.
 class DeviceRegistration {
   DeviceRegistration({
     required RegistrationMarker marker,
@@ -22,10 +22,10 @@ class DeviceRegistration {
 
   Future<void> _queue = Future<void>.value();
 
-  /// Cambia en cada baja: un alta pedida antes ya no escribe.
+  /// Changes on each removal: an earlier registration request no longer writes.
   int _generation = 0;
 
-  /// Respaldo en memoria de la nota, por si el disco falla.
+  /// In-memory backup of the note, in case the disk fails.
   bool _linked = false;
 
   int get generation => _generation;
@@ -38,9 +38,9 @@ class DeviceRegistration {
     return result;
   }
 
-  /// Liga el dispositivo si no hubo una baja desde [since]. La nota se
-  /// guarda antes de escribir. La respuesta del servidor se espera fuera del
-  /// turno: sin internet no llega y no debe detener una baja.
+  /// Links the device unless it was removed after [since]. The note is saved
+  /// before writing. The server reply is awaited outside the queue: offline it
+  /// never arrives and must not block a removal.
   Future<void> register({
     required int since,
     required Future<String?> Function() fetchToken,
@@ -54,7 +54,7 @@ class DeviceRegistration {
       try {
         await _marker.set();
       } catch (_) {
-        // Sin la nota igual se registra; solo se pierde el reintento.
+        // It still registers without the note; only the retry is lost.
       }
       if (since != _generation) return;
       _linked = true;
@@ -63,10 +63,10 @@ class DeviceRegistration {
     await write;
   }
 
-  /// Baja al cerrar sesión, con la sesión todavía abierta. Borra el registro
-  /// e invalida el token; si ninguna se logra, la nota queda para
-  /// [retryPending]. Quien llama espera poco, pero el turno no se suelta
-  /// hasta que Firebase termina.
+  /// Removal on sign-out, while the session is still open. Deletes the
+  /// registration and invalidates the token; if neither works, the note stays
+  /// for [retryPending]. The caller waits briefly, but the queue is not
+  /// released until Firebase finishes.
   Future<void> release(Future<void> Function() deleteMapping) {
     cancelPending();
     return _inTurn(() async {
@@ -87,9 +87,9 @@ class DeviceRegistration {
     }).timeout(timeout * 2, onTimeout: () {}).catchError((Object _) {});
   }
 
-  /// Sin sesión (al abrir la app, o si Firebase la cerró solo): invalida un
-  /// token que quedó ligado; la función borra después el registro muerto. Si
-  /// ya entró otra cuenta no hace nada: su alta reemplaza el registro.
+  /// No session (on app launch, or if Firebase ended it): invalidates a token
+  /// left linked; the function later deletes the dead registration. Does
+  /// nothing if another account signed in: its registration replaces it.
   Future<void> retryPending() => _inTurn(() async {
     if (!_signedOut() || !await _marker.exists() || !_signedOut()) return;
     await _invalidateToken();

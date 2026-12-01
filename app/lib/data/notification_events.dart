@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firestore/firestore_paths.dart';
 
-/// Cambios que avisan a otra persona. Los nombres son los que aceptan las
-/// reglas de Firestore y la Cloud Function.
+/// Changes that notify another person. The names are the ones accepted by the
+/// Firestore rules and the Cloud Function.
 enum NotificationEventType {
   planPublished,
   targetsUpdated,
@@ -13,9 +13,9 @@ enum NotificationEventType {
   patientLinked,
 }
 
-/// Bandeja de salida de notificaciones. El evento va en el mismo batch que el
-/// cambio: o se guardan los dos o ninguno. La Cloud Function decide a quién
-/// avisar y con qué texto.
+/// Notification outbox. The event goes in the same batch as the change: both
+/// are saved or neither is. The Cloud Function decides who is notified and
+/// with which text.
 abstract final class NotificationEvents {
   static Map<String, dynamic> build({
     required NotificationEventType type,

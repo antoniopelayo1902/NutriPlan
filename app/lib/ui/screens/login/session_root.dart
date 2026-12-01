@@ -41,7 +41,7 @@ class _Session {
   final ToastController toast;
   final ProfilePhotoController photo;
 
-  /// Vuelve a leer los datos cuando una notificación anuncia cambios.
+  /// Reloads the data when a notification announces changes.
   Future<void> reload() => controllers?.refreshAll() ?? nutri!.refresh();
 
   void dispose() {
@@ -119,9 +119,9 @@ class _SessionRootState extends State<SessionRoot> {
     return session;
   }
 
-  /// Token del dispositivo al día (sin await: el permiso no frena la app).
-  /// Una notificación con la app abierta sale como toast; al llegar o al
-  /// tocarla se recargan los datos.
+  /// Keeps the device token current (no await: permission must not block).
+  /// A notification with the app open shows as a toast; when it arrives or is
+  /// tapped, the data is reloaded.
   void _listen(String uid, _Session session) {
     _subscriptions.addAll(<StreamSubscription<Object?>>[
       DeviceTokenService.keepRegistered(uid),

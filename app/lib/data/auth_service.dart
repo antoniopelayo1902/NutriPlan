@@ -19,8 +19,8 @@ abstract final class AuthService {
   /// Emits the signed-in user, or null after signing out.
   static Stream<User?> authStateChanges() =>
       _auth.authStateChanges().map((User? user) {
-        // Sin sesión, aunque no haya sido con [signOut] (sesión revocada, o una
-        // baja que falló sin internet): se desliga el dispositivo.
+        // No session, even if [signOut] did not end it (a revoked session, or a
+        // cleanup that failed offline): the device is unlinked.
         if (user == null) unawaited(DeviceTokenService.retryCleanup());
         return user;
       });
@@ -66,7 +66,7 @@ abstract final class AuthService {
 
   /// Signs out of Firebase and of Google.
   static Future<void> signOut() async {
-    // Antes de cerrar sesión: las reglas piden sesión para borrar el token.
+    // Before signing out: the rules need a session to delete the token.
     await DeviceTokenService.unregister();
     if (!kIsWeb) await GoogleSignIn.instance.signOut();
     await _auth.signOut();

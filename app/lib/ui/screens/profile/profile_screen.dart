@@ -54,7 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Future de la clase: el token se revisa una sola vez.
+    // Future from class: the token is checked only once.
     final AuthScope? auth = AuthScope.maybeOf(context);
     _hasToken ??= auth == null
         ? null

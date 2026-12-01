@@ -88,7 +88,7 @@ abstract final class UserService {
         DateTime.now().difference(lastSignIn) > const Duration(minutes: 5)) {
       throw FirebaseAuthException(code: 'requires-recent-login');
     }
-    // Primero los dispositivos: así ya no le llegan notificaciones.
+    // Devices first: they stop receiving notifications right away.
     await DeviceTokenService.removeAllFor(uid);
     for (final CollectionReference<Map<String, dynamic>> c
         in <CollectionReference<Map<String, dynamic>>>[

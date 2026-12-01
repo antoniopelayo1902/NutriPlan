@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Nota guardada en el teléfono: "este dispositivo puede seguir ligado a una
-/// cuenta". Sobrevive a cerrar la app.
+/// Note saved on the phone: "this device may still be linked to an
+/// account". It survives closing the app.
 abstract interface class RegistrationMarker {
   Future<bool> exists();
   Future<void> set();
   Future<void> clear();
 }
 
-/// La nota es un archivo vacío: no guarda datos de la cuenta ni el token.
+/// The note is an empty file: it holds no account data and no token.
 class FileRegistrationMarker implements RegistrationMarker {
   Future<File> _file() async {
     final Directory dir = await getApplicationSupportDirectory();

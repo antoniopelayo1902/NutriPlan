@@ -42,8 +42,8 @@ class FirestorePlanRepository implements PlanRepository {
     return FirestoreMappers.planFromMap(uid, header.data()!, days);
   }
 
-  /// Guarda un día completo (marcar comida o cambiar platillo). Con [swap]
-  /// también se avisa al nutriólogo.
+  /// Saves a whole day (check off a meal or swap a dish). With [swap] the
+  /// nutritionist is also notified.
   @override
   Future<void> saveDay(DayPlan day, {bool swap = false}) async {
     final DocumentReference<Map<String, dynamic>> ref = FirestorePaths.days(uid)

@@ -11,12 +11,12 @@ import 'firebase_emulators.dart';
 import 'firestore/firestore_paths.dart';
 import 'registration_marker.dart';
 
-/// Notificaciones con Firebase Cloud Messaging, como en la clase. Guarda de
-/// qué cuenta es este dispositivo en deviceTokens/{token}.
+/// Notifications with Firebase Cloud Messaging, as in class. Stores which
+/// account this device belongs to in deviceTokens/{token}.
 abstract final class DeviceTokenService {
   static FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
-  /// La web no recibe notificaciones y con emuladores (pruebas) se omiten.
+  /// Web gets no notifications; they are also skipped with emulators (tests).
   static bool get _unsupported => kIsWeb || FirebaseEmulators.enabled;
 
   static const Duration _timeout = Duration(seconds: 5);
@@ -55,7 +55,7 @@ abstract final class DeviceTokenService {
     }
   }
 
-  /// Registra el dispositivo para [uid] ahora y cada vez que cambie el token.
+  /// Registers the device for [uid] now and whenever the token changes.
   static StreamSubscription<String> keepRegistered(String uid) {
     final int since = _registration.generation;
     unawaited(_register(uid, since).catchError((_) {}));
@@ -70,7 +70,7 @@ abstract final class DeviceTokenService {
   }
 
   static Future<void> _register(String uid, int since) async {
-    // Antes el token vivía en users/{uid}, a la vista de otras cuentas.
+    // The token used to live in users/{uid}, visible to other accounts.
     unawaited(
       FirestorePaths.user(uid)
           .update(<String, dynamic>{
@@ -79,9 +79,9 @@ abstract final class DeviceTokenService {
           })
           .catchError((_) {}),
     );
-    // El permiso se pide fuera del turno: espera a que conteste el usuario.
+    // Permission is asked for outside the queue: it waits for the user's reply.
     if (await token() == null) return;
-    // El token se vuelve a leer en su turno, por si una limpieza lo cambió.
+    // The token is read again in its turn, in case a cleanup changed it.
     await _save(
       uid,
       since,
@@ -106,8 +106,8 @@ abstract final class DeviceTokenService {
     },
   );
 
-  /// Al cerrar sesión este dispositivo deja de ser de la cuenta. Hace lo que
-  /// pueda sin detener el cierre; lo que falte lo termina [retryCleanup].
+  /// On sign-out this device stops belonging to the account. Does what it can
+  /// without blocking sign-out; [retryCleanup] finishes the rest.
   static Future<void> unregister() async {
     if (_unsupported) return;
     await _registration.release(() async {
@@ -115,20 +115,20 @@ abstract final class DeviceTokenService {
           _registered ??
           await _currentToken().timeout(_timeout, onTimeout: () => null);
       _registered = null;
-      // Sin token no hay registro que borrar: queda invalidarlo.
+      // With no token there is no registration to delete: only invalidate it.
       if (token == null) throw StateError('no device token');
       await FirestorePaths.deviceTokens().doc(token).delete();
     });
   }
 
-  /// Cada vez que no hay sesión: termina una baja que quedó pendiente.
+  /// Whenever there is no session: finishes a pending removal.
   static Future<void> retryCleanup() async {
     if (_unsupported) return;
     _registered = null;
     await _registration.retryPending();
   }
 
-  /// Al eliminar la cuenta se borran todos sus dispositivos.
+  /// Deleting the account removes all of its devices.
   static Future<void> removeAllFor(String uid) async {
     _registration.cancelPending();
     final QuerySnapshot<Map<String, dynamic>> snap =
@@ -140,7 +140,7 @@ abstract final class DeviceTokenService {
     await batch.commit();
   }
 
-  /// Si este dispositivo quedó registrado para [uid].
+  /// Whether this device is registered for [uid].
   static Future<bool> isRegistered(String uid) async {
     final String? token = await _currentToken();
     if (token == null) return false;
@@ -149,7 +149,7 @@ abstract final class DeviceTokenService {
           await FirestorePaths.deviceTokens().doc(token).get();
       return doc.data()?['uid'] == uid;
     } catch (_) {
-      // Las reglas niegan leer un token que no es de esta cuenta.
+      // The rules deny reading a token that belongs to another account.
       return false;
     }
   }
@@ -159,8 +159,8 @@ abstract final class DeviceTokenService {
       .map((RemoteMessage m) => m.notification?.title ?? '')
       .where((String title) => title.isNotEmpty);
 
-  /// Un aviso por cada notificación que el usuario toca, también la que
-  /// abrió la app.
+  /// One event per notification the user taps, including the one that
+  /// opened the app.
   static Stream<void> opened() async* {
     if (_unsupported) return;
     RemoteMessage? initial;

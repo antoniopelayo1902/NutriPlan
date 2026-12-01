@@ -24,8 +24,8 @@ class FirestoreMeasurementRepository implements MeasurementRepository {
     ];
   }
 
-  /// Create: el nutriólogo registra una medida nueva (id automático) y se
-  /// avisa al paciente.
+  /// Create: the nutritionist records a new measurement (automatic id) and the
+  /// patient is notified.
   Future<void> add(Measurement m) async {
     final WriteBatch batch = FirestorePaths.db.batch();
     batch.set(

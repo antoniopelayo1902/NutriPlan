@@ -1,22 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Todo lo que no aparece aquí queda negado.
+    // Anything not listed here is denied.
     function signedIn() {
       return request.auth != null;
     }
 
     match /users/{uid} {
-      // Alta propia, o paciente manual que queda vinculado con quien lo crea.
+      // Own sign-up, or a manual patient linked to whoever creates it.
       allow create: if signedIn()
         && (request.auth.uid == uid
           || (request.resource.data.get('manual', false) == true
             && request.resource.data.get('nutritionistId', null)
               == request.auth.uid));
 
-      // La Cloud Function confía en role, manual y nutritionistId para decidir
-      // a quién avisar. Nadie más cambia role ni manual; nutritionistId solo
-      // el paciente, o su nutriólogo actual para quitarlo (null).
+      // The Cloud Function trusts role, manual and nutritionistId to decide
+      // who is notified. Nobody else changes role or manual; nutritionistId
+      // only the patient, or their current nutritionist to remove it (null).
       allow update: if signedIn()
         && (request.auth.uid == uid
           || !changedKeys().hasAny(['nutritionistId', 'manual', 'role'])
@@ -24,7 +24,7 @@ service cloud.firestore {
             && resource.data.get('nutritionistId', null) == request.auth.uid
             && request.resource.data.get('nutritionistId', null) == null));
 
-      // Borrar y volver a crear saltaría la regla anterior.
+      // Deleting and creating again would bypass the rule above.
       allow delete: if signedIn() && request.auth.uid == uid;
 
       allow read: if signedIn();
@@ -34,8 +34,8 @@ service cloud.firestore {
       }
     }
 
-    // Plan, días, actividad y medidas. Lleva la subcolección explícita porque
-    // {sub=**} solo también cubriría users/{uid} y anularía las reglas de arriba.
+    // Plan, days, activity and measurements. The subcollection is explicit
+    // because {sub=**} alone would also match users/{uid} and void the above.
     match /users/{uid}/{subcollection}/{path=**} {
       allow read, write: if signedIn();
     }
@@ -48,7 +48,7 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
-    // El id del documento es el token del dispositivo; una cuenta por equipo.
+    // The document id is the device token; one account per device.
     match /deviceTokens/{token} {
       allow create, update: if signedIn()
         && request.resource.data.uid == request.auth.uid
@@ -56,8 +56,8 @@ service cloud.firestore {
       allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Bandeja de salida: la app solo crea, la Cloud Function lee y actualiza.
-    // notificationThrottles es solo de la función: sin regla, queda negada.
+    // Outbox: the app only creates, the Cloud Function reads and updates.
+    // notificationThrottles is for the function only: no rule, so denied.
     match /notificationEvents/{eventId} {
       allow create: if signedIn()
         && request.resource.data.keys()
