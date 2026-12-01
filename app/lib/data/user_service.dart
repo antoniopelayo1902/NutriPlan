@@ -54,7 +54,6 @@ abstract final class UserService {
       // Pide nombre, fecha de nacimiento, sexo y objetivo al entrar.
       'profileComplete': false,
       'provider': _provider(user),
-      'token': null,
       'createdAt': FieldValue.serverTimestamp(),
       'lastLoginAt': FieldValue.serverTimestamp(),
     });
@@ -69,7 +68,6 @@ abstract final class UserService {
       'email': user.email,
       'name': name,
       'provider': _provider(user),
-      'token': null,
       'createdAt': FieldValue.serverTimestamp(),
       'lastLoginAt': FieldValue.serverTimestamp(),
     });
@@ -77,23 +75,6 @@ abstract final class UserService {
       'name': name,
     });
     await batch.commit();
-  }
-
-  /// Pide el permiso de notificaciones y guarda el token del dispositivo.
-  /// Va aparte porque espera a que el usuario conteste el permiso.
-  static Future<void> saveDeviceToken(String uid) async {
-    final String? token = await DeviceTokenService.token();
-    await FirestorePaths.user(uid).update(<String, dynamic>{
-      'token': token,
-      'tokenUpdatedAt': FieldValue.serverTimestamp(),
-    });
-  }
-
-  /// Lee el documento del usuario (por ejemplo, para mostrar su token).
-  static Future<Map<String, dynamic>> accountInfo(String uid) async {
-    final DocumentSnapshot<Map<String, dynamic>> doc =
-        await FirestorePaths.user(uid).get();
-    return doc.data() ?? <String, dynamic>{};
   }
 
   /// Borra los datos en Firestore y después la cuenta de Auth. Los datos van
@@ -107,6 +88,8 @@ abstract final class UserService {
         DateTime.now().difference(lastSignIn) > const Duration(minutes: 5)) {
       throw FirebaseAuthException(code: 'requires-recent-login');
     }
+    // Devices first: they stop receiving notifications right away.
+    await DeviceTokenService.removeAllFor(uid);
     for (final CollectionReference<Map<String, dynamic>> c
         in <CollectionReference<Map<String, dynamic>>>[
           FirestorePaths.days(uid),

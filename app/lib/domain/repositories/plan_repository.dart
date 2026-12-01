@@ -6,7 +6,8 @@ abstract interface class PlanRepository {
   Future<Plan?> loadPlan();
 
   /// Persists one day. Throws NotFoundError for an unknown day or meal id.
-  Future<void> saveDay(DayPlan day);
+  /// [swap] marks a dish swap, which the nutritionist is told about.
+  Future<void> saveDay(DayPlan day, {bool swap = false});
 
   /// Equivalents the patient can pick for a slot.
   Future<List<EquivalentOption>> loadOptions(MealSlot slot);

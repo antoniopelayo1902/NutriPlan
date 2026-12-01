@@ -5,6 +5,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/equivalent_option.dart';
 import '../../domain/models/plan.dart';
 import '../../domain/repositories/plan_repository.dart';
+import '../notification_events.dart';
 import 'firestore_mappers.dart';
 import 'firestore_paths.dart';
 
@@ -41,14 +42,25 @@ class FirestorePlanRepository implements PlanRepository {
     return FirestoreMappers.planFromMap(uid, header.data()!, days);
   }
 
-  /// Guarda un día completo (marcar comida o cambiar platillo).
+  /// Saves a whole day (check off a meal or swap a dish). With [swap] the
+  /// nutritionist is also notified.
   @override
-  Future<void> saveDay(DayPlan day) async {
+  Future<void> saveDay(DayPlan day, {bool swap = false}) async {
     final DocumentReference<Map<String, dynamic>> ref = FirestorePaths.days(uid)
         .doc(FirestoreMappers.dayId(day.date));
     final DocumentSnapshot<Map<String, dynamic>> current = await ref.get();
     if (!current.exists) throw const NotFoundError('Day not found');
-    await ref.set(FirestoreMappers.dayToMap(day));
+    final WriteBatch batch = FirestorePaths.db.batch();
+    batch.set(ref, FirestoreMappers.dayToMap(day));
+    if (swap) {
+      NotificationEvents.addTo(
+        batch,
+        type: NotificationEventType.mealSwapped,
+        actorUid: uid,
+        patientUid: uid,
+      );
+    }
+    await batch.commit();
   }
 
   /// Opciones equivalentes del tiempo de comida [slot].

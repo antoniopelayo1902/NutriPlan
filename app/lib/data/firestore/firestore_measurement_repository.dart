@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../domain/models/measurement.dart';
 import '../../domain/repositories/measurement_repository.dart';
+import '../notification_events.dart';
 import 'firestore_mappers.dart';
 import 'firestore_paths.dart';
 
@@ -22,10 +24,21 @@ class FirestoreMeasurementRepository implements MeasurementRepository {
     ];
   }
 
-  /// Create: el nutriólogo registra una medida nueva (id automático).
+  /// Create: the nutritionist records a new measurement (automatic id) and the
+  /// patient is notified.
   Future<void> add(Measurement m) async {
-    await FirestorePaths.measurements(uid)
-        .add(FirestoreMappers.measurementToMap(m));
+    final WriteBatch batch = FirestorePaths.db.batch();
+    batch.set(
+      FirestorePaths.measurements(uid).doc(),
+      FirestoreMappers.measurementToMap(m),
+    );
+    NotificationEvents.addTo(
+      batch,
+      type: NotificationEventType.measurementAdded,
+      actorUid: FirebaseAuth.instance.currentUser!.uid,
+      patientUid: uid,
+    );
+    await batch.commit();
   }
 
   /// Update: reemplaza la medida [m.id].

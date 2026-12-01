@@ -7,6 +7,7 @@ import '../../../application/profile_controller.dart';
 import '../../../application/profile_photo_controller.dart';
 import '../../../application/toast_controller.dart';
 import '../../../core/i18n/strings_es_mx.dart';
+import '../../../data/device_token_service.dart';
 import '../../../data/gallery.dart';
 import '../../../data/profile_photo_store.dart';
 import '../../../data/user_service.dart';
@@ -40,7 +41,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _name = TextEditingController();
-  Future<Map<String, dynamic>>? _account;
+  Future<bool>? _hasToken;
   String? _nameError;
   bool _saving = false;
 
@@ -53,9 +54,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Future de la clase: se lee el documento del usuario una sola vez.
+    // Future from class: the token is checked only once.
     final AuthScope? auth = AuthScope.maybeOf(context);
-    _account ??= auth == null ? null : UserService.accountInfo(auth.uid);
+    _hasToken ??= auth == null
+        ? null
+        : DeviceTokenService.isRegistered(auth.uid);
   }
 
   @override
@@ -276,24 +279,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const AppDivider(),
             ],
-            FutureBuilder<Map<String, dynamic>>(
-              future: _account,
-              builder:
-                  (
-                    BuildContext context,
-                    AsyncSnapshot<Map<String, dynamic>> snapshot,
-                  ) {
-                    final bool hasToken = snapshot.data?['token'] is String;
-                    return ListItem(
-                      key: const Key('tokenRow'),
-                      title: S.tokenLabel,
-                      subtitle: !snapshot.hasData
-                          ? S.loadingAccount
-                          : hasToken
-                          ? S.tokenSaved
-                          : S.tokenMissing,
-                    );
-                  },
+            FutureBuilder<bool>(
+              future: _hasToken,
+              builder: (BuildContext context, AsyncSnapshot<bool> snapshot) =>
+                  ListItem(
+                    key: const Key('tokenRow'),
+                    title: S.tokenLabel,
+                    subtitle: switch (snapshot.data) {
+                      null => S.loadingAccount,
+                      true => S.tokenSaved,
+                      false => S.tokenMissing,
+                    },
+                  ),
             ),
           ],
         ),

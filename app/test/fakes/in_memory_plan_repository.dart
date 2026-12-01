@@ -31,6 +31,10 @@ class InMemoryPlanRepository implements PlanRepository {
   /// Test hook: the next write throws a [RepositoryError].
   bool failNextWrite = false;
 
+  /// The swap flag of every successful [saveDay], in order. A true entry is a
+  /// write that asks to notify the nutritionist.
+  final List<bool> savedSwapFlags = <bool>[];
+
   @override
   Future<Plan?> loadPlan() async {
     await Future<void>.delayed(latency);
@@ -43,7 +47,7 @@ class InMemoryPlanRepository implements PlanRepository {
   }
 
   @override
-  Future<void> saveDay(DayPlan day) async {
+  Future<void> saveDay(DayPlan day, {bool swap = false}) async {
     await Future<void>.delayed(latency);
     if (failNextWrite) {
       failNextWrite = false;
@@ -58,6 +62,7 @@ class InMemoryPlanRepository implements PlanRepository {
     }
     _validateWrite(existing, day);
     _plan = _plan.replaceDay(day);
+    savedSwapFlags.add(swap);
   }
 
   /// Server-side style invariants for a day write.

@@ -5,6 +5,7 @@ import '../domain/errors.dart';
 import '../domain/models/plan.dart';
 import 'firestore/firestore_mappers.dart';
 import 'firestore/firestore_paths.dart';
+import 'notification_events.dart';
 
 /// Factor WOW: compartir el plan con un QR e importarlo escaneándolo.
 abstract final class PlanShareService {
@@ -64,6 +65,12 @@ abstract final class PlanShareService {
         FirestoreMappers.dayToMap(clean),
       );
     }
+    NotificationEvents.addTo(
+      batch,
+      type: NotificationEventType.planImported,
+      actorUid: toUid,
+      patientUid: toUid,
+    );
     await batch.commit();
   }
 
